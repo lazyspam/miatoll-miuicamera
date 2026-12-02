@@ -1,0 +1,6 @@
+#!/sbin/sh
+#MAGISK
+umask 022
+. /data/adb/magisk/util_functions.sh
+install_module
+exit 0
