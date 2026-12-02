@@ -1,7 +1,15 @@
 # MIUI Camera for miatoll
 
 A KernelSU / Magisk / APatch module that installs MIUI Camera 4.5.000740.1 as a system app on
-miatoll ROMs (Redmi Note 9 Pro / 9S / 9 Pro Max, Poco M2 Pro, Redmi Note 10 Lite).
+miatoll (Redmi Note 9 Pro / 9S / 9 Pro Max, Poco M2 Pro, Redmi Note 10 Lite): AOSP ROMs, stock
+MIUI and HyperOS ports.
+
+The installer looks up where the ROM keeps its camera (`com.android.camera`; MIUI: `/system`,
+HyperOS: `/product`) and replaces it there, with its permissions on the same partition and the
+camera libraries wherever the ROM has its own copies. AOSP ROMs always get the camera's
+`mod_device` and `notch` props (they set its device setup and UI); MIUI / HyperOS keep their own.
+
+Install from the root manager app, not from recovery: the lookup needs Android running.
 
 - MIUI Camera 4.5.000740.1 (priv-app, permissions and SELinux rules included)
 - Camera JNI libraries with the Android 16+ fix, so Night mode and other heavy-processing shots save
@@ -16,11 +24,13 @@ for permissions again. Updates show up in the root manager (`update.json`).
 KernelSU / APatch: turn off **Umount modules** for Camera, your launcher, System UI and
 Permission controller. Otherwise the icon and the app name show up wrong.
 
-Tested on excalibur, Android 17.
+Tested on excalibur, Android 17 (Infinity X). On MIUI / HyperOS the install layout was checked
+against stock MIUI 14 and HyperOS 1 dumps; the camera itself is not tested there yet.
 
 ## Layout
 
-- `module/`: the module as it is flashed. `MiuiCamera.apk` is over GitHub's 100 MB limit, so it
-  is only in the release zip.
+- `module/`: the module as it is flashed. `customize.sh` moves `camera/MiuiCamera.apk` to the
+  ROM's camera folder at install time. `MiuiCamera.apk` is over GitHub's 100 MB limit, so it is
+  only in the release zip.
 - `build.sh`: zips `module/` into `out/`.
 - `update.json`, `changelog.md`: what root managers read for updates.
