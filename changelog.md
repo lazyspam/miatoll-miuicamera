@@ -1,3 +1,9 @@
+## 4.5.000740.1-r2
+
+- Fixed the camera closing on start on Android 12 and 13 (NoSuchMethodError in
+  StreamConfigurationMap): it now uses the constructor those versions have. Android 14+ unchanged
+- Same MIUI Camera 4.5.000740.1, only its code changed
+
 ## 4.5.000740.1
 
 - MIUI Camera 4.5.000740.1 as a system app for miatoll: AOSP ROMs, stock MIUI and HyperOS ports

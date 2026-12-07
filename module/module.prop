@@ -1,7 +1,7 @@
 id=miuicamera_miatoll
 name=MIUI Camera for miatoll
-version=4.5.000740.1
-versionCode=450007401
+version=4.5.000740.1-r2
+versionCode=450007402
 author=lazyexec
 description=MIUI Camera 4.5 for miatoll (AOSP ROMs, MIUI, HyperOS ports): replaces the ROM's camera where it is, JNI libs with the Android 16+ fix, adaptive icon. KernelSU/APatch: turn off Umount modules for Camera, launcher, System UI and Permission controller.
 updateJson=https://raw.githubusercontent.com/lazyspam/miatoll-miuicamera/main/update.json

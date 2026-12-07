@@ -14,6 +14,7 @@ Install from the root manager app, not from recovery: the lookup needs Android r
 - MIUI Camera 4.5.000740.1 (priv-app, permissions and SELinux rules included)
 - Camera JNI libraries with the Android 16+ fix, so Night mode and other heavy-processing shots save
 - Adaptive icon overlay (no white plate, proper splash, themed icon)
+- Runs on Android 12 and 13 as well (the camera's StreamConfigurationMap call fixed for them)
 
 ## Install
 
