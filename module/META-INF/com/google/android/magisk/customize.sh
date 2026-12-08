@@ -64,11 +64,15 @@ for lib in /system_ext/lib64 /product/lib64; do
   done
 done
 
-# The camera picks its device setup and UI from mod_device and miui.notch: AOSP ROMs always get
-# ours. MIUI / HyperOS (miui-framework.jar in /system or /system_ext) keep their own region.
+# The camera picks its device setup and UI from mod_device and miui.notch: AOSP ROMs get them,
+# mod_device for this device (<hwname>_global). MIUI / HyperOS (miui-framework.jar in /system or
+# /system_ext) keep their own region.
 if [ -f /system/framework/miui-framework.jar ] || [ -f /system_ext/framework/miui-framework.jar ]; then
   ui_print "- MIUI / HyperOS: keeping the ROM's mod_device and notch"
-  sed -i '/^ro\.product\.mod_device=/d; /^ro\.miui\.notch=/d' "$MODPATH/system.prop"
+  sed -i '/^ro\.miui\.notch=/d' "$MODPATH/system.prop"
+else
+  echo "ro.product.mod_device=${hw}_global" >> "$MODPATH/system.prop"
+  ui_print "- mod_device: ${hw}_global"
 fi
 
 # Dynamic Installer labels every module file system_file; mounted files keep their labels, and an

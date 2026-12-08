@@ -94,13 +94,16 @@ ov=/product/overlay; [ -d /product ] || ov=/system/product/overlay
 package_extract_dir "$M/system/product/overlay" "$ov"
 label system_file "$ov/MiuiCameraIconOverlay" "$ov/MiuiCameraIconOverlay/MiuiCameraIconOverlay.apk"
 
-# props (the module's system.prop): AOSP ROMs get mod_device and notch too, MIUI / HyperOS keep
-# their own. Replaced on every flash.
+# props (the module's system.prop): AOSP ROMs also get notch and mod_device for this device
+# (<hwname>_global), MIUI / HyperOS keep their own. Replaced on every flash.
 bp=/system/build.prop
 package_extract_file "$M/system.prop" "$TMP/miuicamera.prop"
 if [ -f /system/framework/miui-framework.jar ] || [ -f /system_ext/framework/miui-framework.jar ]; then
   ui_print "- MIUI / HyperOS: keeping the ROM's mod_device and notch"
-  sed -i '/^ro\.product\.mod_device=/d; /^ro\.miui\.notch=/d' "$TMP/miuicamera.prop"
+  sed -i '/^ro\.miui\.notch=/d' "$TMP/miuicamera.prop"
+else
+  echo "ro.product.mod_device=${hw}_global" >> "$TMP/miuicamera.prop"
+  ui_print "- mod_device: ${hw}_global"
 fi
 sed -i '/^# miuicamera_miatoll begin/,/^# miuicamera_miatoll end/d' "$bp"
 { echo "# miuicamera_miatoll begin"; cat "$TMP/miuicamera.prop"; echo "# miuicamera_miatoll end"; } >> "$bp"

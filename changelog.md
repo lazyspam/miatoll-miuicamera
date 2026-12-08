@@ -8,6 +8,8 @@
   From recovery it installs straight into the ROM's partitions (camera, libs, permissions, icon
   overlay, props, SELinux rules); from a root manager it is the module, as before
 - Checks ro.boot.hwname: installs on miatoll only (curtana, excalibur, gram, joyeuse)
+- AOSP ROMs get mod_device for the device it is installed on (<hwname>_global: curtana_global,
+  joyeuse_global, ...) instead of excalibur_global for every phone
 
 ## 4.5.000740.1-r2
 

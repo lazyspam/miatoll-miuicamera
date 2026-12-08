@@ -7,7 +7,8 @@ MIUI and HyperOS ports.
 The installer looks up where the ROM keeps its camera (`com.android.camera`; MIUI: `/system`,
 HyperOS: `/product`) and replaces it there, with its permissions on the same partition and the
 camera libraries wherever the ROM has its own copies. AOSP ROMs always get the camera's
-`mod_device` and `notch` props (they set its device setup and UI); MIUI / HyperOS keep their own.
+`notch` prop and a `mod_device` for the phone it runs on (`<hwname>_global`; they set its device
+setup and UI); MIUI / HyperOS keep their own.
 
 Install it from the root manager app (as a module) or from recovery (TWRP / OrangeFox), which puts
 the camera straight into the ROM's partitions, SELinux rules included. It installs on miatoll only
