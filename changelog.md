@@ -4,6 +4,10 @@
   libgui_shim_miuicamera.so (SELinux refused it): the camera's JNI libs and the shim now also sit
   in the camera's own lib folder, which it searches first
 - Module files get the SELinux labels a ROM gives them (system_file, system_lib_file for libraries)
+- Flashable from recovery as well (TWRP / OrangeFox): built on Dynamic Installer 5.5 by @BlassGO.
+  From recovery it installs straight into the ROM's partitions (camera, libs, permissions, icon
+  overlay, props, SELinux rules); from a root manager it is the module, as before
+- Checks ro.boot.hwname: installs on miatoll only (curtana, excalibur, gram, joyeuse)
 
 ## 4.5.000740.1-r2
 
