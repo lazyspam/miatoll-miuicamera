@@ -66,18 +66,15 @@ package_extract_dir "$M/system/lib64" "$main/lib/arm64" || abort "! Cannot write
 label system_file "$main" "$main/lib" "$main/lib/arm64" "$main/MiuiCamera.apk"
 for so in $LIBS; do label system_lib_file "$main/lib/arm64/$so"; done
 
-# the libs in /system/lib64, and over the ROM's own copies (MIUI / HyperOS)
+# the libs in every system lib folder, over whatever copy the ROM has there (MIUI / HyperOS ship
+# older ones): the ROM's own are never used
 package_extract_dir "$M/system/lib64" /system/lib64 || abort "! Cannot write /system/lib64"
 for so in $LIBS; do label system_lib_file "/system/lib64/$so"; done
 for lib in /system_ext/lib64 /product/lib64; do
   [ -d "$lib" ] || continue
-  for so in libcamera_algoup_jni.xiaomi.so libcamera_mianode_jni.xiaomi.so libcamera_jpegutil_jni.xiaomi.so; do
-    [ -f "$lib/$so" ] || continue
-    ui_print "- libs: $lib"
-    package_extract_dir "$M/system/lib64" "$lib"
-    for f in $LIBS; do label system_lib_file "$lib/$f"; done
-    break
-  done
+  ui_print "- libs: $lib"
+  package_extract_dir "$M/system/lib64" "$lib" || abort "! Cannot write $lib"
+  for so in $LIBS; do label system_lib_file "$lib/$so"; done
 done
 
 # permissions: a priv-app's allowlist must sit on the app's own partition

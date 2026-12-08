@@ -53,15 +53,13 @@ if [ "$part" != system ]; then
   mv "$MODPATH/system/etc/permissions/privapp-permissions-miuicamera.xml" "$MODPATH/system/$part/etc/permissions/"
 fi
 
-# MIUI / HyperOS keep their own copies of the camera JNI libs; ours replace each one
+# The camera JNI libs go into every system lib folder, over whatever copy the ROM has there
+# (MIUI / HyperOS ship older ones): the ROM's own are never used
 for lib in /system_ext/lib64 /product/lib64; do
-  for so in libcamera_algoup_jni.xiaomi.so libcamera_mianode_jni.xiaomi.so libcamera_jpegutil_jni.xiaomi.so; do
-    [ -f "$lib/$so" ] || continue
-    ui_print "- libs: $lib"
-    mkdir -p "$(in_module "$lib")"
-    cp -f "$MODPATH"/system/lib64/*.so "$(in_module "$lib")/"
-    break
-  done
+  [ -d "$lib" ] || continue
+  ui_print "- libs: $lib"
+  mkdir -p "$(in_module "$lib")"
+  cp -f "$MODPATH"/system/lib64/*.so "$(in_module "$lib")/"
 done
 
 # Props (system.prop) on every ROM, miui.notch=1 included (miatoll has a punch hole).

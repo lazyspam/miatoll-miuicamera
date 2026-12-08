@@ -11,6 +11,8 @@
 - mod_device: a ROM that already has one keeps it (MIUI / HyperOS take their region from it); a ROM
   without one gets the phone's codename (ro.boot.hwname), instead of excalibur_global for every phone
 - ro.miui.notch=1 on every ROM, MIUI / HyperOS included
+- The camera JNI libs always go into /system_ext/lib64 and /product/lib64 too, over any copy the
+  ROM has there, not only where it had one
 
 ## 4.5.000740.1-r2
 
