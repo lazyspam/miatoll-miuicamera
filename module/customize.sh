@@ -31,6 +31,13 @@ done
 mv "$MODPATH/camera/MiuiCamera.apk" "$(in_module "$main")/MiuiCamera.apk"
 rmdir "$MODPATH/camera"
 
+# The camera finds its JNI libs, and the libgui shim they need, in its own lib folder before the
+# system lib folders: copies here win over a missing, older or wrongly labeled one in the ROM
+# (an unlabeled /system/lib64/libgui_shim_miuicamera.so made SELinux refuse it: camera crash)
+applib="$(in_module "$main")/lib/arm64"
+mkdir -p "$applib"
+cp -f "$MODPATH"/system/lib64/*.so "$applib/"
+
 # Android reads a priv-app's permission allowlist only from the app's own partition
 part=${main#/}; part=${part%%/*}
 if [ "$part" != system ]; then
@@ -57,6 +64,13 @@ if [ -f /system/framework/miui-framework.jar ] || [ -f /system_ext/framework/miu
 fi
 
 # /product and /system_ext are their own partitions on miatoll; the module keeps them under system/
+# SELinux labels as a ROM has them: mounted module files keep their own, and an app may only
+# load libraries labeled system_lib_file (or system_file)
+set_perm_recursive "$MODPATH/system" 0 0 0755 0644 u:object_r:system_file:s0
+find "$MODPATH/system" -type f -name '*.so' | while read -r so; do
+  set_perm "$so" 0 0 0644 u:object_r:system_lib_file:s0
+done
+
 for p in product system_ext; do
   [ -d "$MODPATH/system/$p" ] && ln -sfn "./system/$p" "$MODPATH/$p"
 done

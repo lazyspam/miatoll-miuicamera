@@ -1,3 +1,10 @@
+## 4.5.000740.1-r3
+
+- Fixed the camera closing on start where the ROM has an unlabeled or broken
+  libgui_shim_miuicamera.so (SELinux refused it): the camera's JNI libs and the shim now also sit
+  in the camera's own lib folder, which it searches first
+- Module files get the SELinux labels a ROM gives them (system_file, system_lib_file for libraries)
+
 ## 4.5.000740.1-r2
 
 - Fixed the camera closing on start on Android 12 and 13 (NoSuchMethodError in
