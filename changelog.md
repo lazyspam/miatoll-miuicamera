@@ -8,8 +8,9 @@
   From recovery it installs straight into the ROM's partitions (camera, libs, permissions, icon
   overlay, props, SELinux rules); from a root manager it is the module, as before
 - Checks ro.boot.hwname: installs on miatoll only (curtana, excalibur, gram, joyeuse)
-- AOSP ROMs get mod_device for the device it is installed on (<hwname>_global: curtana_global,
-  joyeuse_global, ...) instead of excalibur_global for every phone
+- mod_device: a ROM that already has one keeps it (MIUI / HyperOS take their region from it); a ROM
+  without one gets the phone's codename (ro.boot.hwname), instead of excalibur_global for every phone
+- ro.miui.notch=1 on every ROM, MIUI / HyperOS included
 
 ## 4.5.000740.1-r2
 
