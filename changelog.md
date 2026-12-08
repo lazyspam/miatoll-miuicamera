@@ -1,18 +1,13 @@
 ## 4.5.000740.1-r3
 
-- Fixed the camera closing on start where the ROM has an unlabeled or broken
-  libgui_shim_miuicamera.so (SELinux refused it): the camera's JNI libs and the shim now also sit
-  in the camera's own lib folder, which it searches first
-- Module files get the SELinux labels a ROM gives them (system_file, system_lib_file for libraries)
-- Flashable from recovery as well (TWRP / OrangeFox): built on Dynamic Installer 5.5 by @BlassGO.
-  From recovery it installs straight into the ROM's partitions (camera, libs, permissions, icon
-  overlay, props, SELinux rules); from a root manager it is the module, as before
-- Checks ro.boot.hwname: installs on miatoll only (curtana, excalibur, gram, joyeuse)
-- mod_device: a ROM that already has one keeps it (MIUI / HyperOS take their region from it); a ROM
-  without one gets the phone's codename (ro.boot.hwname), instead of excalibur_global for every phone
-- ro.miui.notch=1 on every ROM, MIUI / HyperOS included
-- The camera JNI libs always go into /system_ext/lib64 and /product/lib64 too, over any copy the
-  ROM has there, not only where it had one
+- Flashable from recovery as well (TWRP / OrangeFox), built on Dynamic Installer 5.5 by @BlassGO:
+  from recovery it installs straight into the ROM's partitions, from a root manager it is the module
+- Fixed the camera closing on start where the ROM had an unlabeled libgui_shim_miuicamera.so: the
+  camera JNI libs and the shim go to /system/lib64, the first place they are looked up on every ROM,
+  with SELinux labels set (system_lib_file)
+- Installs on miatoll only (ro.boot.hwname: curtana, excalibur, gram, joyeuse)
+- mod_device: a ROM that has one keeps it; a ROM without one gets the phone's codename
+- ro.miui.notch=1 on every ROM
 
 ## 4.5.000740.1-r2
 

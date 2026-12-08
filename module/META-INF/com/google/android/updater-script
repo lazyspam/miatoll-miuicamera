@@ -18,82 +18,55 @@ setdefault   permissions          "0:0:0755:0644"
 #-----------------------------------------------#
 #Your script starts here:
 
-# Recovery install (TWRP / OrangeFox): puts the camera straight into the ROM's partitions, in the
-# same layout the module mounts. Root managers run magisk/customize.sh instead (module install).
-# Payload: META-INF/com/google/android/magisk/ (shared with the module).
+# Recovery install: straight into the ROM's partitions. Root managers run magisk/customize.sh.
 
-# miatoll only: the bootloader's hardware name (ro.boot.hwname, androidboot.hwname)
 hw=$(getprop ro.boot.hwname)
 [ -n "$hw" ] || hw=$(sed -n 's/.*androidboot\.hwname=\([^ ]*\).*/\1/p' /proc/cmdline)
 case "$hw" in
   curtana|excalibur|gram|joyeuse) ;;
-  *) abort "! For miatoll only (curtana, excalibur, gram, joyeuse), this is '${hw:-unknown}'" ;;
+  *) abort "! miatoll only (curtana, excalibur, gram, joyeuse), not '${hw:-unknown}'" ;;
 esac
-
-ui_print " " "MIUI Camera for miatoll: recovery install" "- device: $hw"
+ui_print " " "MIUI Camera for miatoll" "- device: $hw"
 mount_all
 
 M=META-INF/com/google/android/magisk
-LIBS="libcamera_algoup_jni.xiaomi.so libcamera_mianode_jni.xiaomi.so libcamera_jpegutil_jni.xiaomi.so libgui_shim_miuicamera.so"
 
-# owner, mode and SELinux label as a ROM has them: files made here would get recovery's label
-label() {
-  local con=$1 f; shift
-  for f; do
-    [ -e "$f" ] || continue
-    chown 0:0 "$f"
-    if [ -d "$f" ]; then chmod 0755 "$f"; else chmod 0644 "$f"; fi
-    ch_con "$con" "$f"
-  done
-}
-
-# where the ROM keeps its camera (no package manager here: look for its folders)
+# replace the ROM's camera where it is
 dirs=""
 for d in /system/priv-app/MiuiCamera /product/priv-app/MiuiCamera /system_ext/priv-app/MiuiCamera \
          /system/app/MiuiCamera /product/app/MiuiCamera; do
   [ -d "$d" ] && dirs="$dirs $d"
 done
 dirs=$(echo $dirs)
-[ -n "$dirs" ] || dirs=/system/priv-app/MiuiCamera   # no camera in the ROM
+[ -n "$dirs" ] || dirs=/system/priv-app/MiuiCamera
 main=${dirs%% *}
 ui_print "- camera: $main"
-
-# replace the ROM's camera: the app, and its JNI libs in its own lib folder (searched first)
 for d in $dirs; do rm -rf "$d"; done
-ui_print "- extracting the camera"
 package_extract_file "$M/camera/MiuiCamera.apk" "$main/MiuiCamera.apk" || abort "! Cannot write $main"
-package_extract_dir "$M/system/lib64" "$main/lib/arm64" || abort "! Cannot write $main/lib/arm64"
-label system_file "$main" "$main/lib" "$main/lib/arm64" "$main/MiuiCamera.apk"
-for so in $LIBS; do label system_lib_file "$main/lib/arm64/$so"; done
-
-# the libs in every system lib folder, over whatever copy the ROM has there (MIUI / HyperOS ship
-# older ones): the ROM's own are never used
 package_extract_dir "$M/system/lib64" /system/lib64 || abort "! Cannot write /system/lib64"
-for so in $LIBS; do label system_lib_file "/system/lib64/$so"; done
-for lib in /system_ext/lib64 /product/lib64; do
-  [ -d "$lib" ] || continue
-  ui_print "- libs: $lib"
-  package_extract_dir "$M/system/lib64" "$lib" || abort "! Cannot write $lib"
-  for so in $LIBS; do label system_lib_file "$lib/$so"; done
-done
 
-# permissions: a priv-app's allowlist must sit on the app's own partition
 part=${main#/}; part=${part%%/*}
 package_extract_file "$M/system/etc/permissions/privapp-permissions-miuicamera.xml" "/$part/etc/permissions/privapp-permissions-miuicamera.xml"
 package_extract_file "$M/system/etc/permissions/privapp-permissions-miuiextraphoto.xml" /system/etc/permissions/privapp-permissions-miuiextraphoto.xml
 package_extract_file "$M/system/etc/sysconfig/miuicamera-hiddenapi-package-allowlist.xml" /system/etc/sysconfig/miuicamera-hiddenapi-package-allowlist.xml
-label system_file "/$part/etc/permissions/privapp-permissions-miuicamera.xml" \
-  /system/etc/permissions/privapp-permissions-miuiextraphoto.xml \
-  /system/etc/sysconfig/miuicamera-hiddenapi-package-allowlist.xml
-
-# adaptive icon overlay
 ov=/product/overlay; [ -d /product ] || ov=/system/product/overlay
 package_extract_dir "$M/system/product/overlay" "$ov"
-label system_file "$ov/MiuiCameraIconOverlay" "$ov/MiuiCameraIconOverlay/MiuiCameraIconOverlay.apk"
 
-# props (the module's system.prop) on every ROM, miui.notch=1 included (miatoll has a punch hole).
-# mod_device sets the camera's device setup: a ROM that has one keeps it (MIUI / HyperOS read
-# their region from it); a ROM without one gets the codename. Replaced on every flash.
+for f in "$main" "$main/MiuiCamera.apk" "/$part/etc/permissions/privapp-permissions-miuicamera.xml" \
+         /system/etc/permissions/privapp-permissions-miuiextraphoto.xml \
+         /system/etc/sysconfig/miuicamera-hiddenapi-package-allowlist.xml \
+         "$ov/MiuiCameraIconOverlay" "$ov/MiuiCameraIconOverlay/MiuiCameraIconOverlay.apk"; do
+  chown 0:0 "$f"
+  if [ -d "$f" ]; then chmod 0755 "$f"; else chmod 0644 "$f"; fi
+  chcon u:object_r:system_file:s0 "$f"
+done
+for so in libcamera_algoup_jni.xiaomi.so libcamera_mianode_jni.xiaomi.so libcamera_jpegutil_jni.xiaomi.so libgui_shim_miuicamera.so; do
+  chown 0:0 /system/lib64/$so
+  chmod 0644 /system/lib64/$so
+  chcon u:object_r:system_lib_file:s0 /system/lib64/$so
+done
+
+# props; mod_device: keep the ROM's, else the codename
 bp=/system/build.prop
 package_extract_file "$M/system.prop" "$TMP/miuicamera.prop"
 mod=""
@@ -104,7 +77,7 @@ for f in /system/build.prop /system_ext/etc/build.prop /product/etc/build.prop /
   [ -n "$v" ] && mod=$v
 done
 if [ -n "$mod" ]; then
-  ui_print "- mod_device: keeping the ROM's ($mod)"
+  ui_print "- mod_device: $mod (ROM)"
 else
   echo "ro.product.mod_device=$hw" >> "$TMP/miuicamera.prop"
   ui_print "- mod_device: $hw"
@@ -112,8 +85,8 @@ fi
 sed -i '/^# miuicamera_miatoll begin/,/^# miuicamera_miatoll end/d' "$bp"
 { echo "# miuicamera_miatoll begin"; cat "$TMP/miuicamera.prop"; echo "# miuicamera_miatoll end"; } >> "$bp"
 
-# SELinux: the module's sepolicy.rule as CIL in the platform policy, each rule optional (a ROM
-# without one of the types drops that rule instead of failing to compile). Replaced on every flash.
+# sepolicy.rule as optional CIL in the platform policy, and its hash updated so a precompiled
+# policy is not used instead
 cil=/system/etc/selinux/plat_sepolicy.cil
 [ -f "$cil" ] || abort "! No $cil"
 sed -i '/^;; miuicamera_miatoll begin/,/^;; miuicamera_miatoll end/d' "$cil"
@@ -137,8 +110,6 @@ rule() { n=$((n+1)); echo "(optional miuicamera_miatoll_$n (allow $1 $2 ($3 ($4)
   done
   echo ";; miuicamera_miatoll end"
 } >> "$cil"
-# The platform policy changed, so its hash must too, or a precompiled policy made for the old one
-# is loaded and these rules are ignored. Same hash the build writes: plat policy + its mapping.
 sha=/system/etc/selinux/plat_sepolicy_and_mapping.sha256
 ver=$(cat /vendor/etc/selinux/plat_sepolicy_vers.txt 2>/dev/null)
 map=/system/etc/selinux/mapping/$ver.cil
@@ -147,13 +118,10 @@ if [ -n "$ver" ] && [ -f "$map" ]; then
 else
   sha256sum "$cil" | cut -d' ' -f1 > "$sha"
 fi
-label system_file "$cil" "$sha"
-ui_print "- SELinux rules added"
+chcon u:object_r:system_file:s0 "$cil" "$sha"
 
-# a root-manager copy of this module would mount over what was just installed
-[ -d /data/adb/modules/miuicamera_miatoll ] && touch /data/adb/modules/miuicamera_miatoll/disable && ui_print "- disabled the module copy (root manager)"
+[ -d /data/adb/modules/miuicamera_miatoll ] && touch /data/adb/modules/miuicamera_miatoll/disable
 
-# forget the old camera's cached package, odex and launcher icons
 if [ -d /data/system ]; then
   rm -rf /data/system/package_cache/*
   rm -f /data/dalvik-cache/arm64/*@MiuiCamera@* /data/dalvik-cache/arm64/*@MiuiExtraPhoto@*
@@ -161,4 +129,4 @@ if [ -d /data/system ]; then
 fi
 
 umount_all
-ui_print " " "- Done. If the camera closes on start, clear its data once" "  (Settings > Apps > Camera > Clear data)." " "
+ui_print " " "- Done. If the camera closes on start, clear its data once." " "
