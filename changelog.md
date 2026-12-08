@@ -1,3 +1,14 @@
+## 4.5.000740.1-r3
+
+- Flashable from recovery as well (TWRP / OrangeFox), built on Dynamic Installer 5.5 by @BlassGO:
+  from recovery it installs straight into the ROM's partitions, from a root manager it is the module
+- Fixed the camera closing on start where the ROM had an unlabeled libgui_shim_miuicamera.so: the
+  camera JNI libs and the shim go to /system/lib64, the first place they are looked up on every ROM,
+  with SELinux labels set (system_lib_file)
+- Installs on miatoll only (ro.boot.hwname: curtana, excalibur, gram, joyeuse)
+- mod_device: a ROM that has one keeps it; a ROM without one gets the phone's codename
+- ro.miui.notch=1 on every ROM
+
 ## 4.5.000740.1-r2
 
 - Fixed the camera closing on start on Android 12 and 13 (NoSuchMethodError in

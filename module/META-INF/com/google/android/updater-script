@@ -1,1 +1,132 @@
+# Before: ui_print("  Hi! ");
+# Now:    ui_print " Hi! "
+#-----------Dynamic Installer Configs-----------#
+#The #MAGISK tag is required, dont remove it
 #MAGISK
+setdefault   magisk_support       on
+setdefault   ensure_rw            on
+setdefault   import_addons        off
+setdefault   apex_mount           off
+setdefault   overwrite_symlinks   off
+setdefault   devices              off
+setdefault   devices_alert        on
+setdefault   dalvik_memory        800M
+setdefault   extraction_speed     4M
+setdefault   off_readonly         ""
+setdefault   framework_res        "/system/framework/framework-res.apk"
+setdefault   permissions          "0:0:0755:0644"
+#-----------------------------------------------#
+#Your script starts here:
+
+# Recovery install: straight into the ROM's partitions. Root managers run magisk/customize.sh.
+
+hw=$(getprop ro.boot.hwname)
+[ -n "$hw" ] || hw=$(sed -n 's/.*androidboot\.hwname=\([^ ]*\).*/\1/p' /proc/cmdline)
+case "$hw" in
+  curtana|excalibur|gram|joyeuse) ;;
+  *) abort "! miatoll only (curtana, excalibur, gram, joyeuse), not '${hw:-unknown}'" ;;
+esac
+ui_print " " "MIUI Camera for miatoll" "- device: $hw"
+mount_all
+
+M=META-INF/com/google/android/magisk
+
+# replace the ROM's camera where it is
+dirs=""
+for d in /system/priv-app/MiuiCamera /product/priv-app/MiuiCamera /system_ext/priv-app/MiuiCamera \
+         /system/app/MiuiCamera /product/app/MiuiCamera; do
+  [ -d "$d" ] && dirs="$dirs $d"
+done
+dirs=$(echo $dirs)
+[ -n "$dirs" ] || dirs=/system/priv-app/MiuiCamera
+main=${dirs%% *}
+ui_print "- camera: $main"
+for d in $dirs; do rm -rf "$d"; done
+package_extract_file "$M/camera/MiuiCamera.apk" "$main/MiuiCamera.apk" || abort "! Cannot write $main"
+package_extract_dir "$M/system/lib64" /system/lib64 || abort "! Cannot write /system/lib64"
+
+part=${main#/}; part=${part%%/*}
+package_extract_file "$M/system/etc/permissions/privapp-permissions-miuicamera.xml" "/$part/etc/permissions/privapp-permissions-miuicamera.xml"
+package_extract_file "$M/system/etc/permissions/privapp-permissions-miuiextraphoto.xml" /system/etc/permissions/privapp-permissions-miuiextraphoto.xml
+package_extract_file "$M/system/etc/sysconfig/miuicamera-hiddenapi-package-allowlist.xml" /system/etc/sysconfig/miuicamera-hiddenapi-package-allowlist.xml
+ov=/product/overlay; [ -d /product ] || ov=/system/product/overlay
+package_extract_dir "$M/system/product/overlay" "$ov"
+
+for f in "$main" "$main/MiuiCamera.apk" "/$part/etc/permissions/privapp-permissions-miuicamera.xml" \
+         /system/etc/permissions/privapp-permissions-miuiextraphoto.xml \
+         /system/etc/sysconfig/miuicamera-hiddenapi-package-allowlist.xml \
+         "$ov/MiuiCameraIconOverlay" "$ov/MiuiCameraIconOverlay/MiuiCameraIconOverlay.apk"; do
+  chown 0:0 "$f"
+  if [ -d "$f" ]; then chmod 0755 "$f"; else chmod 0644 "$f"; fi
+  chcon u:object_r:system_file:s0 "$f"
+done
+for so in libcamera_algoup_jni.xiaomi.so libcamera_mianode_jni.xiaomi.so libcamera_jpegutil_jni.xiaomi.so libgui_shim_miuicamera.so; do
+  chown 0:0 /system/lib64/$so
+  chmod 0644 /system/lib64/$so
+  chcon u:object_r:system_lib_file:s0 /system/lib64/$so
+done
+
+# props; mod_device: keep the ROM's, else the codename
+bp=/system/build.prop
+package_extract_file "$M/system.prop" "$TMP/miuicamera.prop"
+mod=""
+for f in /system/build.prop /system_ext/etc/build.prop /product/etc/build.prop /vendor/build.prop \
+         /odm/etc/build.prop /mi_ext/etc/build.prop; do
+  [ -f "$f" ] || continue
+  v=$(sed '/^# miuicamera_miatoll begin/,/^# miuicamera_miatoll end/d' "$f" | sed -n 's/^ro\.product\.mod_device=//p' | tail -n 1)
+  [ -n "$v" ] && mod=$v
+done
+if [ -n "$mod" ]; then
+  ui_print "- mod_device: $mod (ROM)"
+else
+  echo "ro.product.mod_device=$hw" >> "$TMP/miuicamera.prop"
+  ui_print "- mod_device: $hw"
+fi
+sed -i '/^# miuicamera_miatoll begin/,/^# miuicamera_miatoll end/d' "$bp"
+{ echo "# miuicamera_miatoll begin"; cat "$TMP/miuicamera.prop"; echo "# miuicamera_miatoll end"; } >> "$bp"
+
+# sepolicy.rule as optional CIL in the platform policy, and its hash updated so a precompiled
+# policy is not used instead
+cil=/system/etc/selinux/plat_sepolicy.cil
+[ -f "$cil" ] || abort "! No $cil"
+sed -i '/^;; miuicamera_miatoll begin/,/^;; miuicamera_miatoll end/d' "$cil"
+n=0
+rule() { n=$((n+1)); echo "(optional miuicamera_miatoll_$n (allow $1 $2 ($3 ($4))))"; }
+{
+  echo ";; miuicamera_miatoll begin"
+  for d in priv_app priv_app_36 platform_app platform_app_36; do
+    rule $d vendor_hal_camerapostproc_xiaomi_hwservice hwservice_manager "find"
+    rule $d vendor_hal_misys_hwservice hwservice_manager "find"
+    rule $d hal_camera_default binder "call transfer"
+    rule hal_camera_default $d binder "call transfer"
+    rule $d hal_camera_default fd "use"
+    rule hal_camera_default $d fd "use"
+    rule $d adsprpcd_file dir "open read search"
+    rule $d vendor_xdsp_device chr_file "ioctl open read write"
+    rule $d vendor_qdsp_device chr_file "ioctl open read write"
+    rule $d vendor_camera_data_file dir "getattr open read search"
+    rule $d vendor_camera_data_file file "getattr open read"
+    rule $d vendor_camera_prop file "getattr open read map"
+  done
+  echo ";; miuicamera_miatoll end"
+} >> "$cil"
+sha=/system/etc/selinux/plat_sepolicy_and_mapping.sha256
+ver=$(cat /vendor/etc/selinux/plat_sepolicy_vers.txt 2>/dev/null)
+map=/system/etc/selinux/mapping/$ver.cil
+if [ -n "$ver" ] && [ -f "$map" ]; then
+  cat "$cil" "$map" | sha256sum | cut -d' ' -f1 > "$sha"
+else
+  sha256sum "$cil" | cut -d' ' -f1 > "$sha"
+fi
+chcon u:object_r:system_file:s0 "$cil" "$sha"
+
+[ -d /data/adb/modules/miuicamera_miatoll ] && touch /data/adb/modules/miuicamera_miatoll/disable
+
+if [ -d /data/system ]; then
+  rm -rf /data/system/package_cache/*
+  rm -f /data/dalvik-cache/arm64/*@MiuiCamera@* /data/dalvik-cache/arm64/*@MiuiExtraPhoto@*
+  for db in /data/user_de/0/*/databases/app_icons.db; do rm -f "$db" "$db"-*; done
+fi
+
+umount_all
+ui_print " " "- Done. If the camera closes on start, clear its data once." " "

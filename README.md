@@ -6,10 +6,14 @@ MIUI and HyperOS ports.
 
 The installer looks up where the ROM keeps its camera (`com.android.camera`; MIUI: `/system`,
 HyperOS: `/product`) and replaces it there, with its permissions on the same partition and the
-camera libraries wherever the ROM has its own copies. AOSP ROMs always get the camera's
-`mod_device` and `notch` props (they set its device setup and UI); MIUI / HyperOS keep their own.
+camera libraries in /system/lib64. Every ROM gets `ro.miui.notch=1`; a ROM that
+already has `ro.product.mod_device` keeps it (MIUI / HyperOS take their region from it), a ROM
+without one gets the phone's codename (`ro.boot.hwname`). Both set the camera's device setup and UI.
 
-Install from the root manager app, not from recovery: the lookup needs Android running.
+Install it from the root manager app (as a module) or from recovery (TWRP / OrangeFox), which puts
+the camera straight into the ROM's partitions, SELinux rules included. It installs on miatoll only
+(checked with ro.boot.hwname). Built on [Dynamic Installer](https://github.com/BlassGO/DynamicInstaller)
+5.5 by @BlassGO.
 
 - MIUI Camera 4.5.000740.1 (priv-app, permissions and SELinux rules included)
 - Camera JNI libraries with the Android 16+ fix, so Night mode and other heavy-processing shots save
@@ -30,8 +34,9 @@ against stock MIUI 14 and HyperOS 1 dumps; the camera itself is not tested there
 
 ## Layout
 
-- `module/`: the module as it is flashed. `customize.sh` moves `camera/MiuiCamera.apk` to the
-  ROM's camera folder at install time. `MiuiCamera.apk` is over GitHub's 100 MB limit, so it is
+- `module/`: the zip as it is flashed (Dynamic Installer). `META-INF/com/google/android/magisk/` holds
+  the payload and the module script (`customize.sh`), `META-INF/com/google/android/updater-script`
+  the recovery install. `magisk/camera/MiuiCamera.apk` is over GitHub's 100 MB limit, so it is
   only in the release zip.
 - `build.sh`: zips `module/` into `out/`.
 - `update.json`, `changelog.md`: what root managers read for updates.
