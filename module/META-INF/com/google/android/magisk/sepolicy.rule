@@ -11,3 +11,4 @@ allow { priv_app priv_app_36 platform_app platform_app_36 } { vendor_xdsp_device
 allow { priv_app priv_app_36 platform_app platform_app_36 } vendor_camera_data_file dir { getattr open read search }
 allow { priv_app priv_app_36 platform_app platform_app_36 } vendor_camera_data_file file { getattr open read }
 allow { priv_app priv_app_36 platform_app platform_app_36 } vendor_camera_prop file { getattr open read map }
+allow { priv_app priv_app_36 platform_app platform_app_36 } vendor_persist_camera_prop file { getattr open read map }

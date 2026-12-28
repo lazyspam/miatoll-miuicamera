@@ -133,6 +133,7 @@ rule() { n=$((n+1)); echo "(optional miuicamera_miatoll_$n (allow $1 $2 ($3 ($4)
     rule $d vendor_camera_data_file dir "getattr open read search"
     rule $d vendor_camera_data_file file "getattr open read"
     rule $d vendor_camera_prop file "getattr open read map"
+    rule $d vendor_persist_camera_prop file "getattr open read map"
   done
   echo ";; miuicamera_miatoll end"
 } >> "$cil"
