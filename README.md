@@ -6,7 +6,7 @@ MIUI and HyperOS ports.
 
 The installer looks up where the ROM keeps its camera (`com.android.camera`; MIUI: `/system`,
 HyperOS: `/product`) and replaces it there, with its permissions on the same partition and the
-camera libraries in /system/lib64. Every ROM gets `ro.miui.notch=1`; a ROM that
+camera libraries in /system/lib64 (HyperOS 4 keeps its own, fixed for miatoll). Every ROM gets `ro.miui.notch=1`; a ROM that
 already has `ro.product.mod_device` keeps it (MIUI / HyperOS take their region from it), a ROM
 without one gets the phone's codename (`ro.boot.hwname`). Both set the camera's device setup and UI.
 
@@ -29,8 +29,9 @@ for permissions again. Updates show up in the root manager (`update.json`).
 KernelSU / APatch: turn off **Umount modules** for Camera, your launcher, System UI and
 Permission controller. Otherwise the icon and the app name show up wrong.
 
-Tested on excalibur, Android 17 (Infinity X). On MIUI / HyperOS the install layout was checked
-against stock MIUI 14 and HyperOS 1 dumps; the camera itself is not tested there yet.
+Tested on excalibur, Android 17: Infinity X and a HyperOS 4 port. On older MIUI / HyperOS the
+install layout was checked against stock MIUI 14 and HyperOS 1 dumps; the camera itself is not
+tested there yet.
 
 ## Layout
 
