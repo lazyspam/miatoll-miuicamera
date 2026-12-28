@@ -1,3 +1,13 @@
+## 4.5.000740.1-r4
+
+- Fixed the camera closing on start on Android 17 builds with the newer StreamConfigurationMap
+  (HyperOS 4, ColorOS 17). Older Android versions unchanged
+- HyperOS 4: fixed the camera closing on start and after every photo. It keeps the ROM's own camera
+  libraries, fixed for miatoll; every other ROM gets the same ones as before
+- Fixed the camera closing on full-screen (20:9) photos where SELinux kept it from its own setting
+- Camera libraries load on ROMs that keep the camera outside /system
+- Same MIUI Camera 4.5.000740.1
+
 ## 4.5.000740.1-r3
 
 - Flashable from recovery as well (TWRP / OrangeFox), built on Dynamic Installer 5.5 by @BlassGO:

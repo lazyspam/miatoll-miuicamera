@@ -45,7 +45,32 @@ for d in $dirs; do rm -rf "$d"; done
 package_extract_file "$M/camera/MiuiCamera.apk" "$main/MiuiCamera.apk" || abort "! Cannot write $main"
 package_extract_dir "$M/system/lib64" /system/lib64 || abort "! Cannot write /system/lib64"
 
+# HyperOS 4: its libgui breaks our algoup, so it keeps its own libs, with the frame layout fix
+rom_algoup=/system_ext/lib64/libcamera_algoup_jni.xiaomi.so
+case "$(md5sum $rom_algoup 2>/dev/null)" in
+  bec36bdd5db4c0ca4760a281690ae083*|658285f7fb8f66a29f3f72124dd1f9fb*)
+    ui_print "- camera libs: HyperOS 4"
+    package_extract_file "$M/hyperos4/libcamera_algoup_jni.xiaomi.so" $rom_algoup || abort "! Cannot write $rom_algoup"
+    chown 0:0 $rom_algoup
+    chmod 0644 $rom_algoup
+    chcon u:object_r:system_lib_file:s0 $rom_algoup
+    rm -f /system/lib64/libcamera_algoup_jni.xiaomi.so /system/lib64/libcamera_mianode_jni.xiaomi.so
+    ;;
+esac
+
 part=${main#/}; part=${part%%/*}
+# outside /system the camera only reaches public libs: add ours to the ROM's list
+if [ "$part" != system ]; then
+  list=/system/etc/public.libraries-xiaomi.txt
+  { cat $list 2>/dev/null; echo; } | grep . > "$TMP/public.txt"
+  for so in algoup jpegutil mianode; do
+    grep -qx "libcamera_${so}_jni.xiaomi.so" "$TMP/public.txt" || echo "libcamera_${so}_jni.xiaomi.so" >> "$TMP/public.txt"
+  done
+  cat "$TMP/public.txt" > $list
+  chown 0:0 $list
+  chmod 0644 $list
+  chcon u:object_r:system_file:s0 $list
+fi
 package_extract_file "$M/system/etc/permissions/privapp-permissions-miuicamera.xml" "/$part/etc/permissions/privapp-permissions-miuicamera.xml"
 package_extract_file "$M/system/etc/permissions/privapp-permissions-miuiextraphoto.xml" /system/etc/permissions/privapp-permissions-miuiextraphoto.xml
 package_extract_file "$M/system/etc/sysconfig/miuicamera-hiddenapi-package-allowlist.xml" /system/etc/sysconfig/miuicamera-hiddenapi-package-allowlist.xml
@@ -61,6 +86,7 @@ for f in "$main" "$main/MiuiCamera.apk" "/$part/etc/permissions/privapp-permissi
   chcon u:object_r:system_file:s0 "$f"
 done
 for so in libcamera_algoup_jni.xiaomi.so libcamera_mianode_jni.xiaomi.so libcamera_jpegutil_jni.xiaomi.so libgui_shim_miuicamera.so; do
+  [ -f /system/lib64/$so ] || continue
   chown 0:0 /system/lib64/$so
   chmod 0644 /system/lib64/$so
   chcon u:object_r:system_lib_file:s0 /system/lib64/$so
@@ -107,6 +133,7 @@ rule() { n=$((n+1)); echo "(optional miuicamera_miatoll_$n (allow $1 $2 ($3 ($4)
     rule $d vendor_camera_data_file dir "getattr open read search"
     rule $d vendor_camera_data_file file "getattr open read"
     rule $d vendor_camera_prop file "getattr open read map"
+    rule $d vendor_persist_camera_prop file "getattr open read map"
   done
   echo ";; miuicamera_miatoll end"
 } >> "$cil"
