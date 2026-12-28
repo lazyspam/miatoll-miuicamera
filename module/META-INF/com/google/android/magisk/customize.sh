@@ -41,6 +41,26 @@ if [ "$part" != system ]; then
   mv "$MODPATH/system/etc/permissions/privapp-permissions-miuicamera.xml" "$MODPATH/system/$part/etc/permissions/"
 fi
 
+# HyperOS 4: its libgui breaks our algoup, so it keeps its own libs, with the frame layout fix
+case "$(md5sum /system_ext/lib64/libcamera_algoup_jni.xiaomi.so 2>/dev/null)" in
+  bec36bdd5db4c0ca4760a281690ae083*|658285f7fb8f66a29f3f72124dd1f9fb*)
+    ui_print "- camera libs: HyperOS 4"
+    mkdir -p "$MODPATH/system/system_ext/lib64"
+    mv "$MODPATH/hyperos4/libcamera_algoup_jni.xiaomi.so" "$MODPATH/system/system_ext/lib64/"
+    rm -f "$MODPATH/system/lib64/libcamera_algoup_jni.xiaomi.so" "$MODPATH/system/lib64/libcamera_mianode_jni.xiaomi.so"
+    ;;
+esac
+rm -rf "$MODPATH/hyperos4"
+
+# outside /system the camera only reaches public libs: add ours to the ROM's list
+if [ "$part" != system ]; then
+  list=$MODPATH/system/etc/public.libraries-xiaomi.txt
+  { cat /system/etc/public.libraries-xiaomi.txt 2>/dev/null; echo; } | grep . > "$list"
+  for so in algoup jpegutil mianode; do
+    grep -qx "libcamera_${so}_jni.xiaomi.so" "$list" || echo "libcamera_${so}_jni.xiaomi.so" >> "$list"
+  done
+fi
+
 # mod_device: keep the ROM's, else the codename
 mod=$(getprop ro.product.mod_device)
 [ -n "$mod" ] && grep -qx "ro.product.mod_device=$mod" /data/adb/modules/miuicamera_miatoll/system.prop 2>/dev/null && mod=
@@ -53,6 +73,7 @@ fi
 
 chcon -R u:object_r:system_file:s0 "$MODPATH/system"
 chcon u:object_r:system_lib_file:s0 "$MODPATH"/system/lib64/*.so
+[ -d "$MODPATH/system/system_ext/lib64" ] && chcon -R u:object_r:system_lib_file:s0 "$MODPATH/system/system_ext/lib64"
 
 for p in product system_ext; do
   [ -d "$MODPATH/system/$p" ] && ln -sfn "./system/$p" "$MODPATH/$p"
